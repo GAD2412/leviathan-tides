@@ -1,0 +1,33 @@
+# Leviathan Tides
+
+[![make.fun](https://make.fun/badge/best-fishing-game-20261213-1200.svg)](https://make.fun/c/best-fishing-game-20261213-1200)
+[![rank](https://make.fun/badge/best-fishing-game-20261213-1200/GAD2412/leviathan-tides/rank.svg)](https://make.fun/c/best-fishing-game-20261213-1200)
+[![reward](https://make.fun/badge/best-fishing-game-20261213-1200/GAD2412/leviathan-tides/reward.svg)](https://make.fun/c/best-fishing-game-20261213-1200)
+
+A side-cutaway fishing game: read the living reef, pick bait, cast, hook the bite, and fight each species its own way. Two regions (Sunlit Shoals, Stormgate Drop), eight species, and one two-phase legendary, the gold-armoured Seriph Leviathan.
+
+## Play
+
+Plain static files, offline, no build: `node serve.ts` then open http://localhost:8080.
+
+| Input | Action |
+| --- | --- |
+| Mouse / W S | Aim the cast |
+| Hold Space or mouse button | Charge the cast, release to cast; hold to reel once hooked |
+| Space or click on the BITE flash | Set the hook |
+| A / D | Lean against the fish's run (counter the direction shown by the chevrons) |
+| 1 2 3 | Choose bait (spoon and jig unlock by discovering species) |
+| L | Fishing log: day's value, catalogue, upgrades, travel |
+| M | Mute |
+
+## Tests
+
+`node tests/policies.test.js` runs seeded fight policies (adaptive, aggressive, conservative, wrong-way) against the deterministic simulation in `game/sim/`. `node tests/balance.js` prints the balance matrix.
+
+## Layout
+
+- `game/sim/` fixed-step simulation: species and region data, ecosystem behaviour, fight model, ledger.
+- `game/render/` procedural Canvas drawing: cached scene, articulated fish, rig, effects.
+- `main.ts` copies `game/` and `screenshots/` and writes the dossier with the unchanged `vendor/makefun-game.ts`.
+
+MIT licensed.

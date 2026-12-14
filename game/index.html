@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Leviathan Tides</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app" data-state="ready" aria-label="Leviathan Tides, a fishing game">
+  <canvas id="stage" width="1280" height="800" role="img" aria-label="Side view of a fishing boat on the water with the underwater reef below it"></canvas>
+
+  <header id="top">
+    <h1 id="wordmark">LEVIATHAN <span>TIDES</span></h1>
+    <p id="place"><b id="region-name">Sunlit Shoals</b><span id="tide-text"></span></p>
+  </header>
+  <aside id="tally" aria-live="polite" aria-label="Today's catch">
+    <span class="k">Day <b id="day-num">1</b></span>
+    <span class="k">Catch <b id="catch-count">0</b></span>
+    <span class="k value">Value <b id="day-value">0</b></span>
+  </aside>
+
+  <nav id="baits" aria-label="Bait">
+    <button id="bait-krill" data-bait="krill" type="button"><i>1</i> Reef Krill</button>
+    <button id="bait-spoon" data-bait="spoon" type="button"><i>2</i> Flash Spoon</button>
+    <button id="bait-jig" data-bait="jig" type="button"><i>3</i> Glow Jig</button>
+  </nav>
+  <div id="tension" role="meter" aria-label="Line tension" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="No fish on the line" hidden></div>
+  <div id="stamina" role="meter" aria-label="Fish stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></div>
+  <p id="phase-note" class="sr" role="status" aria-live="polite"></p>
+  <button id="pause-note" type="button" hidden>Paused. Press P or click to resume</button>
+  <p id="ribbon" role="status" aria-live="polite"></p>
+  <div id="keys" aria-label="Controls"><span><kbd>Mouse</kbd> aim</span><span><kbd>Space</kbd> hold to cast and reel</span><span><kbd>A</kbd><kbd>D</kbd> lean against runs</span><span><kbd>R</kbd> recall lure</span><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> bait</span><span><kbd>P</kbd> pause</span></div>
+  <button id="open-log" type="button" aria-controls="log-panel" aria-expanded="false">Fishing log <kbd>L</kbd></button>
+
+  <section id="result" aria-live="assertive" hidden>
+    <p id="result-rarity"></p>
+    <h2 id="result-name"></h2>
+    <p id="result-weight"></p>
+    <p id="result-tally"></p>
+    <p id="result-note"></p>
+  </section>
+
+  <section id="log-panel" role="dialog" aria-modal="true" aria-label="Fishing log, collection and gear" hidden>
+    <header>
+      <h2>Fishing log</h2>
+      <button id="close-log" type="button" aria-label="Close log">Close <kbd>Esc</kbd></button>
+    </header>
+    <div class="cols">
+      <div class="col" id="log-day">
+        <h3>Day <span id="log-day-num">1</span> catches</h3>
+        <ol id="log-list"></ol>
+        <p class="sum">Day's value <b id="log-value">0</b> &middot; Purse <b id="log-purse">0</b></p>
+        <div class="row">
+          <button id="end-day" type="button">End day</button>
+          <button id="new-game" type="button" class="quiet">New game</button>
+        </div>
+      </div>
+      <div class="col wide">
+        <h3>Catalogue <span id="cat-count"></span></h3>
+        <div id="catalogue"></div>
+      </div>
+      <div class="col" id="log-gear">
+        <h3>Gear</h3>
+        <div id="upgrades"></div>
+        <h3>Waters</h3>
+        <div id="waters"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>
