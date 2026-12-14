@@ -39,6 +39,17 @@ function seedFirstShoal(g) {
   }
 }
 
+export function castVelocity(g, ang = g.aim.ang, power = g.aim.power) {
+  const speed = (7 + 33.4 * power) * g.gear.castPower;
+  return { x: speed * Math.cos(ang), y: -speed * Math.sin(ang) };
+}
+
+export function advanceCast(lure, dt) {
+  lure.vy += GRAVITY * dt;
+  lure.x += lure.vx * dt;
+  lure.y += lure.vy * dt;
+}
+
 export function castRange(g, ang = g.aim.ang, power = g.aim.power) {
   const v = (7 + 33.4 * power) * g.gear.castPower;
   return (v * v * Math.sin(2 * ang)) / GRAVITY;
@@ -89,9 +100,9 @@ export function purchase(g, id) {
 }
 
 function launch(g) {
-  const v = (7 + 33.4 * g.aim.power) * g.gear.castPower;
+  const velocity = castVelocity(g);
   g.lure = {
-    x: 0, y: -TIP_HEIGHT, vx: v * Math.cos(g.aim.ang), vy: -v * Math.sin(g.aim.ang), bait: g.bait, inWater: false,
+    x: 0, y: -TIP_HEIGHT, vx: velocity.x, vy: velocity.y, bait: g.bait, inWater: false,
     speed: 0, twitch: 0, flightT: 0,
   };
   g.events.push({ type: 'cast', power: g.aim.power, boosted: g.gear.castPower > 1 });
@@ -108,9 +119,7 @@ function stepLure(g, inp, dt) {
   L.twitch = Math.max(0, L.twitch - dt * 2.5);
   if (g.phase === 'flight') {
     L.flightT += dt;
-    L.vy += GRAVITY * dt;
-    L.x += L.vx * dt;
-    L.y += L.vy * dt;
+    advanceCast(L, dt);
     if (L.y >= 0) {
       L.y = 0;
       L.inWater = true;

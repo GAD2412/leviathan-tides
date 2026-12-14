@@ -1,26 +1,35 @@
 // Frame composition: reads the simulation state and draws the whole scene back to front. Owns only animation clocks.
 import { W, H, WATER_Y, toScreen, tipScreen } from './space.js';
 import { drawWaterLayers, drawKelp, drawSurface, drawWeather, paletteOf } from './scene.js';
-import { drawFish, fishLen } from './fish.js';
+import { drawFish, fishLen, hookPoint } from './fish.js';
 import { rodState, drawBoat, drawFisher, drawRod, drawLine, drawLure } from './rig.js';
 import { drawFxBack, drawFxFront } from './fx.js';
 import { clamp, lerp } from '../sim/rng.js';
-import { MAX_LINE } from '../sim/data.js';
+import { advanceCast, castVelocity, STEP } from '../sim/game.js';
+import { TIP_HEIGHT, MAX_LINE } from '../sim/data.js';
 
 export function makeView() {
-  return { t: 0, reelAngle: 0, castFrom: -2, phs: new Map(), landStart: null, lineMid: null, gaugeA: 0 };
+  return { t: 0, reelAngle: 0, castFrom: -2, motion: new Map(), landStart: null, lineMid: null, gaugeA: 0 };
 }
 
 export function stepView(view, g, inp, dt) {
   view.t += dt;
   const reeling = g.phase === 'fight' ? g.fight?.reeling : g.phase === 'fishing' && inp.reel;
   if (reeling) view.reelAngle += dt * 14;
-  if (g.phase === 'charge') view.castFrom = -2.0 + (1 - g.aim.power) * 0.0;
+  if (g.phase === 'charge') view.castFrom = lerp(-.1, -2, .25 + g.aim.power * .75);
+  const active = new Set();
   for (const a of g.fish) {
-    const sp = Math.hypot(a.vx, a.vy);
-    const hooked = a.state === 'hooked';
-    view.phs.set(a.id, (view.phs.get(a.id) ?? a.phase) + dt * (2.2 + sp * 1.6 + (hooked ? 7 : 0)));
+    active.add(a.id);
+    const m = view.motion.get(a.id) ?? { ph: a.phase, pitch: 0, face: a.face, turn: 0 };
+    const speed = Math.hypot(a.vx, a.vy);
+    const beat = a.sp.legend ? 1.6 : a.sp.school > 1 ? 5 : a.sp.zone === 'deep' ? 2.1 : 3.2;
+    m.ph += dt * (beat + speed * (a.sp.legend ? .65 : 1.08) + (a.state === 'hooked' ? 2.3 : 0));
+    m.pitch = lerp(m.pitch, Math.atan2(a.vy, Math.abs(a.vx) + 1) * .62, 1 - Math.exp(-dt * 8));
+    m.turn = lerp(m.turn, clamp((a.face - m.face) * 1.7, -.65, .65), 1 - Math.exp(-dt * 7));
+    m.face = lerp(m.face, a.face, 1 - Math.exp(-dt * 12));
+    view.motion.set(a.id, m);
   }
+  for (const id of view.motion.keys()) if (!active.has(id)) view.motion.delete(id);
 }
 
 function poseOf(g, view, a) {
@@ -29,25 +38,29 @@ function poseOf(g, view, a) {
   const f = g.fight;
   const hooked = f && f.fish === a;
   const speed = Math.hypot(a.vx, a.vy);
-  let pitch = Math.atan2(a.vy, Math.abs(a.vx) + 0.6) * 0.6;
+  const m = view.motion.get(a.id);
+  let pitch = m?.pitch ?? 0;
   let amp = 0.35 + Math.min(0.5, speed * 0.1);
-  let bend = 0, mouth = 0;
+  let bend = m?.turn ?? 0, mouth = 0;
   if (hooked) {
     amp = f.act?.kind === 'rest' ? 0.35 : 1.15;
-    bend = Math.sin(view.t * 13) * 0.35 * (f.r + 0.3);
+    bend += Math.sin((m?.ph ?? 0) - .9) * .44 * (f.r + .3);
     mouth = 1;
-    if (f.air) pitch = Math.atan2(f.airVy * 0.5, 4) * 0.9 + Math.sin(view.t * 9) * 0.12;
+    if (f.air) {
+      pitch = Math.atan2(f.airVy * .5, 4 + Math.abs(a.vx) * .32) * .97;
+      bend += Math.sin(f.airT * 7) * .17;
+    }
     if (f.stamina < f.max * 0.2) amp = 0.3;
   }
   if (a.state === 'investigate' || a.state === 'approach') mouth = 0.6 + Math.sin(view.t * 7) * 0.4;
-  return { x: P.x, y: P.y, face: a.face, len: fishLen(sp, a.kg), ph: view.phs.get(a.id) ?? 0, amp, pitch: pitch * a.face, bend, mouth, fl: 0 };
+  return { x: P.x, y: P.y, face: a.face, len: fishLen(sp, a.kg) * (hooked && f.air && sp.legend ? .84 + .16 * Math.min(1, Math.abs(a.vx) * .2) : 1), ph: m?.ph ?? 0, amp, pitch: pitch * a.face, bend, mouth, fl: 0 };
 }
 
 function drawFishAll(ctx, g, view) {
   const hookedFish = g.fight?.fish ?? g.landing?.fish;
   const sorted = g.fish.filter((a) => a !== hookedFish).sort((p, q) => p.sp.kg[1] - q.sp.kg[1]);
   for (const a of sorted) drawFish(ctx, a.sp, poseOf(g, view, a));
-  if (hookedFish) drawHooked(ctx, g, view, hookedFish);
+  view.hook = hookedFish ? drawHooked(ctx, g, view, hookedFish) : null;
 }
 
 function drawHooked(ctx, g, view, a) {
@@ -62,7 +75,6 @@ function drawHooked(ctx, g, view, a) {
       // The fish is lifted on the line to the rod tip and hangs there head-up.
       pose.x = lerp(view.landStart.x, T.x + 8, e);
       pose.y = lerp(view.landStart.y, T.y + 40 + pose.len * 0.5, e) - Math.sin(k * Math.PI) * 60;
-      pose.pitch = -Math.PI / 2 * view.landStart.face * e * -1;
       pose.pitch = (Math.PI / 2) * -a.face * e;
       pose.amp = 1.3 * (1 - k * 0.5);
     } else {
@@ -74,7 +86,7 @@ function drawHooked(ctx, g, view, a) {
     }
   }
   drawFish(ctx, a.sp, pose);
-  view.hookedPose = pose;
+  return hookPoint(a.sp, pose);
 }
 
 function lightPool(ctx, g, view) {
@@ -265,21 +277,28 @@ function aimGuide(ctx, g, view, rs) {
   if (g.phase !== 'ready' && g.phase !== 'charge') return;
   const T = rs.tip;
   const ang = g.aim.ang, pw = g.phase === 'charge' ? g.aim.power : 0.45;
-  const v = 7 + 33.4 * pw;
+  const v = castVelocity(g, ang, pw);
   ctx.save();
   ctx.fillStyle = 'rgba(255,244,200,0.8)';
-  let x = 0, y = -3.2, vx = v * Math.cos(ang), vy = -v * Math.sin(ang);
-  for (let i = 0; i < 60 && y < 0; i++) {
-    vy += 9.8 * 0.05;
-    x += vx * 0.05;
-    y += vy * 0.05;
-    if (i % 2 === 0 && y < 0) {
-      const S = toScreen(g.region, x, y);
-      ctx.globalAlpha = 0.7 - i * 0.01;
+  const preview = { x: 0, y: -TIP_HEIGHT, vx: v.x, vy: v.y };
+  for (let i = 0; i < 180 && preview.y < 0; i++) {
+    advanceCast(preview, STEP);
+    if (i % 6 === 0 && preview.y < 0) {
+      const S = toScreen(g.region, preview.x, preview.y);
+      ctx.globalAlpha = .65 - i / 360;
       ctx.beginPath();
-      ctx.arc(S.x, S.y, 2.2, 0, 6.28);
+      ctx.arc(S.x, S.y, 2, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+  if (g.phase === 'charge') {
+    const target = toScreen(g.region, clamp(preview.x, 1.5, 61), 0);
+    ctx.globalAlpha = .78;
+    ctx.strokeStyle = '#ffe1a2';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(target.x, target.y, 13, 5, 0, 0, Math.PI * 2);
+    ctx.stroke();
   }
   if (g.phase === 'charge') {
     ctx.globalAlpha = 1;

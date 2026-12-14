@@ -14,7 +14,7 @@ export function rodState(g, view) {
   const t = view.t;
   const bob = Math.sin(t * 1.3) * 2.2 + Math.sin(t * 2.7) * 0.8;
   const deck = WATER_Y - 28 + bob;
-  const hx = HAND.x, hy = deck - 34;
+  let hx = HAND.x, hy = deck - 38;
   let ang = REST, lean = 0, bend = 0, vib = 0, tipTarget = null;
   const f = g.fight;
   if (g.phase === 'charge') ang = lerp(REST, -2.0, 0.25 + g.aim.power * 0.75);
@@ -22,9 +22,11 @@ export function rodState(g, view) {
   else if (g.phase === 'ready') ang = REST - (g.aim.ang - 0.78) * 0.25;
   else if (g.phase === 'fight' && f) {
     const lift = f.air ? 0.55 : f.act?.kind === 'dive' ? -0.1 : 0.3;
-    ang = REST - 0.25 - lift * f.r * 0.7;
-    bend = f.r;
-    lean = -0.04 - f.r * 0.14;
+    ang = REST - .42 - lift * f.r * .77;
+    bend = clamp(f.r, 0, 1.25);
+    lean = -.055 - bend * .32 + f.lean * .11;
+    hx -= bend * 15 - f.lean * 6;
+    hy -= bend * 11;
     vib = f.r > 0.7 ? (f.r - 0.7) * 3.3 : 0;
     if (f.act?.kind === 'surge') lean -= 0.04;
   } else if (g.phase === 'landing') ang = REST - 0.5;
@@ -35,7 +37,7 @@ export function rodState(g, view) {
   let tip = g.phase === 'ready' || g.phase === 'fishing' || g.phase === 'flight' || g.phase === 'bite' ? { x: T.x, y: T.y + (g.phase === 'ready' ? (g.aim.ang - 0.78) * -6 : 0) } : tip0;
   if (g.phase === 'bite') tip = { x: tip.x + Math.sin(t * 40) * 1.2, y: tip.y + 6 + Math.sin(t * 33) * 3 };
   if (bend > 0 && g.lure) {
-    const L = toScreen(g.region, g.lure.x, g.lure.y);
+    const L = view.hook ?? toScreen(g.region, g.lure.x, g.lure.y);
     const dx = L.x - tip0.x, dy = L.y - tip0.y, d = Math.hypot(dx, dy) || 1;
     const mag = bend * 38 + Math.sin(t * 70) * vib * 2.4;
     tipTarget = { x: tip0.x + (dx / d) * mag * 0.9, y: tip0.y + (dy / d) * mag };
@@ -74,6 +76,16 @@ export function drawBoat(ctx, view, rs) {
     ctx.beginPath();
     ctx.moveTo(0, wl - 26 + i * 10);
     ctx.quadraticCurveTo(140, wl - 20 + i * 10 + 4, 280, wl - 34 + i * 10 - 6);
+    ctx.stroke();
+  }
+  // Curved wood grain follows each strake as it rises toward the bow.
+  for (let i = 0; i < 27; i++) {
+    const x = 18 + (i * 61 % 241), y = wl - 20 + (i * 17 % 47);
+    ctx.strokeStyle = i % 3 === 0 ? '#f7ce9658' : '#2a151a53';
+    ctx.lineWidth = i % 3 === 0 ? .85 : .65;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x + 11, y + .8, x + 20, y - 3, x + 37 + i % 19, y - 4);
     ctx.stroke();
   }
   // Brass stripe and a cream gunwale.
@@ -178,6 +190,26 @@ export function drawFisher(ctx, view, rs, g) {
   ctx.strokeStyle = 'rgba(60,35,5,0.5)';
   ctx.lineWidth = 1.5;
   ctx.stroke(torso);
+  ctx.save();
+  ctx.clip(torso);
+  ctx.strokeStyle = '#fff0b98f';
+  ctx.lineWidth = 1.3;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(side * 6, -90);
+    ctx.quadraticCurveTo(side * 14, -78, side * 9, -54);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = '#583d207e';
+  ctx.beginPath();
+  ctx.moveTo(1, -87);
+  ctx.lineTo(0, -51);
+  ctx.moveTo(-10, -63);
+  ctx.lineTo(-3, -60);
+  ctx.moveTo(4, -60);
+  ctx.lineTo(12, -63);
+  ctx.stroke();
+  ctx.restore();
   ctx.fillStyle = '#5a3a14';
   ctx.fillRect(-12, -52, 26, 4);
   ctx.fillStyle = '#d8b25e';
@@ -209,7 +241,8 @@ export function drawFisher(ctx, view, rs, g) {
   ctx.fill();
   ctx.restore();
   // Arms reach the rod grip, in world space so the grip sits exactly on the rod.
-  const sh = { x: fx + Math.cos(lean) * 2 + Math.sin(-lean) * -86 * 0.0 + 1, y: fy - 84 + lean * 10 };
+  const sh = { x: fx + Math.cos(lean) * 3 + Math.sin(lean) * 84,
+    y: fy + Math.sin(lean) * 3 - Math.cos(lean) * 84 };
   const front = { x: hx + Math.cos(ang) * 12, y: hy + Math.sin(ang) * 12 };
   const rear = { x: hx - Math.cos(ang) * 22, y: hy - Math.sin(ang) * 22 + 4 };
   limb(ctx, sh, elbow(sh, rear, 28, -1), rear, 8, '#c58f1f');
@@ -291,7 +324,7 @@ export function drawRod(ctx, view, rs, g) {
 export function drawLine(ctx, view, rs, g) {
   if (!g.lure || g.phase === 'ready' || g.phase === 'charge' || g.phase === 'cast') return;
   const tip = rs.tip;
-  const L = toScreen(g.region, g.lure.x, g.lure.y);
+  const L = view.hook ?? toScreen(g.region, g.lure.x, g.lure.y);
   const f = g.fight;
   const r = f ? f.r : 0;
   const slack = f ? clamp(0.3 - r, 0, 0.3) * (f.slack > 0 ? 1.6 : 1) : g.phase === 'flight' ? 0.1 : 0.16;

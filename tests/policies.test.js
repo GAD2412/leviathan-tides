@@ -1,8 +1,8 @@
 // Seeded policy checks on the deterministic simulation: skilled play must beat careless play.
 import assert from 'node:assert/strict';
 import { runFights, castOnce } from './harness.js';
-import { createGame, castRange } from '../game/sim/game.js';
-import { tideAt, gearFor } from '../game/sim/data.js';
+import { advanceCast, castRange, castVelocity, createGame, STEP, step } from '../game/sim/game.js';
+import { tideAt, gearFor, TIP_HEIGHT } from '../game/sim/data.js';
 
 const tally = (policy, o) => {
   const t = { caught: 0, lost: 0, secs: 0 };
@@ -57,6 +57,24 @@ assert(la >= lw + 6);
 const base = createGame({ seed: 1 }), geared = createGame({ seed: 1 });
 geared.gear = gearFor({ gears: true });
 assert(castRange(geared, 0.78, 1) > castRange(base, 0.78, 1) * 1.2);
+
+// The on-screen trajectory uses the live cast integrator and the current reel.
+for (const upgrades of [{}, { gears: true }]) {
+  const game = createGame({ seed: 11 });
+  game.gear = gearFor(upgrades);
+  for (let t = 0; t < 40; t++) step(game, { aimTo: .78, charge: true });
+  const velocity = castVelocity(game);
+  const preview = { x: 0, y: -TIP_HEIGHT, vx: velocity.x, vy: velocity.y };
+  for (let frames = 0; frames < 60 && game.phase !== 'flight'; frames++) step(game, {});
+  assert.equal(game.phase, 'flight');
+  for (let frames = 0; frames < 10; frames++) {
+    advanceCast(preview, STEP);
+    step(game, {});
+    assert.equal(game.phase, 'flight');
+    assert.equal(preview.x, game.lure.x);
+    assert.equal(preview.y, game.lure.y);
+  }
+}
 
 // First hook: every field the renderer and UI read is finite before stepFight has ever run (Seriph hook regression).
 import { startFight, lineDistance } from '../game/sim/fight.js';

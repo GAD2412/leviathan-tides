@@ -21,6 +21,7 @@ function splash(fx, sx, big, vx, kind) {
   }
   fx.ripples.push({ x: sx, t: 0, max: big ? 190 : 60, life: big ? 2.2 : 1.2, w: big ? 3 : 1.6 });
   fx.ripples.push({ x: sx, t: -0.18, max: big ? 120 : 36, life: big ? 1.8 : 1, w: 1.2 });
+  if (big) fx.wakes.push({ x: sx, t: 0, big: true, skew: Math.sign(vx || 0) });
   if (big) fx.shake = Math.max(fx.shake, 0.5);
   for (let i = 0; i < (big ? 30 : 6); i++) fx.bubbles.push({ x: sx + rnd(-20, 20), y: WATER_Y + rnd(4, 40), vy: -rnd(20, 60), r: rnd(1.5, 4), life: rnd(1, 2.4) });
 }
@@ -137,13 +138,26 @@ export function drawFxFront(ctx, fx, view) {
     ctx.ellipse(r.x, y + 1, r.max * Math.sqrt(k), 2 + r.max * 0.05 * k, 0, 0, 6.28);
     ctx.stroke();
   }
-  // Wake foam where a fish broke through the surface.
+  // Wake foam peels out from the real water crossing, leaving a crest and a translucent trailing edge.
   for (const w of fx.wakes) {
     const k = w.t / 1.6;
-    ctx.fillStyle = `rgba(255,255,255,${0.55 * (1 - k)})`;
+    const spread=(w.big?125:38)*(.21+Math.sqrt(k));
+    const peak=(w.big?26:6)*(1-k)*Math.sin(Math.PI*Math.min(1,k*3.2));
+    const x=w.x+(w.skew??0)*k*14, y=WATER_Y+2;
+    const crest=ctx.createLinearGradient(0,y-(w.big?32:9),0,y+7);
+    crest.addColorStop(0,`rgba(239,255,255,${.95*(1-k)})`);
+    crest.addColorStop(1,`rgba(99,213,225,${.25*(1-k)})`);
     ctx.beginPath();
-    ctx.ellipse(w.x, WATER_Y + 1, (w.big ? 120 : 34) * (0.3 + k), 4, 0, 0, 6.28);
+    ctx.moveTo(x-spread,y);
+    ctx.quadraticCurveTo(x-spread*.47,y-peak*.4,x-spread*.24,y-peak*.6);
+    ctx.quadraticCurveTo(x,y-peak*1.55,x+spread*.2,y-peak*.4);
+    ctx.quadraticCurveTo(x+spread*.55,y-peak*.1,x+spread,y);
+    ctx.quadraticCurveTo(x+.08*spread,y+7,x-spread,y);
+    ctx.fillStyle=crest;
     ctx.fill();
+    ctx.strokeStyle=`rgba(232,253,249,${.6*(1-k)})`;
+    ctx.lineWidth=w.big?1.7:1;
+    ctx.stroke();
   }
   for (const d of fx.drops) {
     ctx.fillStyle = d.gold ? `rgba(255,220,120,${Math.min(1, d.life * 2)})` : `rgba(235,250,255,${Math.min(0.9, d.life * 1.6)})`;

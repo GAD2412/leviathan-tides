@@ -1,5 +1,6 @@
 // Procedural, articulated fish: a spine of linked segments carries the body outline, wagging tail, ray fins and species details.
 // drawFish consumes only a pose; the simulation never reads anything drawn here.
+import { drawSeriph } from './seriph.js';
 import { clamp } from '../sim/rng.js';
 
 const N = 14; // spine segments
@@ -13,7 +14,7 @@ const LOOK = {
   needleBarracuda: { len: 162, prof: [[0, 0.01], [0.06, 0.04], [0.3, 0.07], [0.7, 0.06], [1, 0.025]], top: '#5f7f8c', belly: '#e4eef0', fin: '#8fa9b3', tail: 'fork', tailLen: 0.14, dorsal: [0.62, 0.2, 0.09], eye: 0.016, jaw: true, stripe: '#31454e' },
   skipjack: { len: 138, prof: [[0, 0.02], [0.14, 0.12], [0.4, 0.18], [0.78, 0.09], [1, 0.03]], top: '#1d3f66', belly: '#d9e6ec', fin: '#27537f', tail: 'lunate', tailLen: 0.2, dorsal: [0.34, 0.2, 0.1], eye: 0.025, bands: '#0e2a46', finlets: true },
   lanternAngler: { len: 112, prof: [[0, 0.05], [0.12, 0.3], [0.38, 0.38], [0.7, 0.22], [1, 0.05]], top: '#3a2f55', belly: '#7a6aa6', fin: '#53437d', tail: 'round', tailLen: 0.2, dorsal: [0.4, 0.4, 0.2], eye: 0.04, lantern: true, bigMouth: true },
-  seriphLeviathan: { len: 520, prof: [[0, 0.02], [0.08, 0.1], [0.28, 0.17], [0.55, 0.14], [0.82, 0.07], [1, 0.03]], top: '#6b4b12', belly: '#f1c65c', fin: '#d9a63c', tail: 'crown', tailLen: 0.28, dorsal: null, eye: 0.018, armor: true, chevrons: true, legend: true },
+  seriphLeviathan: { len: 462, prof: [[0, 0.034], [0.08, 0.082], [0.28, 0.17], [0.55, 0.134], [0.82, 0.07], [1, 0.022]], top: '#6b4b12', belly: '#f1c65c', fin: '#d9a63c', legend: true },
 };
 export const lookOf = (id) => LOOK[id];
 
@@ -46,14 +47,20 @@ export function drawFish(ctx, sp, pose) {
   const pts = [];
   for (let i = 0; i <= N; i++) {
     const t = i / N;
-    const w = Math.sin(ph - t * 3.4) * amp * len * 0.07 * (0.15 + t * t * 1.2);
+    const w = Math.sin(ph - t * 3.4) * amp * len * 0.092 * (t * t * 1.35);
     const c = (pose.bend ?? 0) * len * 0.22 * Math.sin(t * Math.PI * 0.9) * t;
-    pts.push({ x: -t * len * (1 - 0.0), y: w + c, h: prof(L, t) * len });
+    pts.push({ x: -t * len, y: w + c, h: prof(L, t) * len });
   }
   ctx.save();
   ctx.translate(pose.x, pose.y);
   ctx.rotate(pose.pitch ?? 0);
   ctx.scale(pose.face, 1);
+
+  if (L.legend) {
+    drawSeriph(ctx, pts, pose);
+    ctx.restore();
+    return;
+  }
 
   if (L.lantern) lantern(ctx, pts, len, ph, pose);
   fins(ctx, L, pts, len, ph, pose, true);
@@ -63,21 +70,29 @@ export function drawFish(ctx, sp, pose) {
   const lo = pts.map((p) => ({ x: p.x, y: p.y + p.h * (L.wing ? 1 : 0.9) }));
   const body = new Path2D();
   body.moveTo(0, pts[0].y);
-  for (let i = 0; i < up.length; i++) body.lineTo(up[i].x, up[i].y);
+  smoothEdge(body, up);
   tail(ctx, body, L, pts, len, ph, pose, up, lo);
-  for (let i = lo.length - 1; i >= 0; i--) body.lineTo(lo[i].x, lo[i].y);
+  smoothEdge(body, [...lo].reverse());
   body.closePath();
-  if (L.jaw) { /* underbite drawn after the body */ }
 
-  const g = ctx.createLinearGradient(0, -len * 0.3, 0, len * 0.3);
-  g.addColorStop(0, L.top);
-  g.addColorStop(0.55, mix(L.top, L.belly, 0.45));
-  g.addColorStop(1, L.belly);
+  const height = Math.max(...pts.map(p => p.h));
+  const g = ctx.createLinearGradient(0, -height, 0, height);
+  g.addColorStop(0, mix(L.top, '#102b3d', 0.58));
+  g.addColorStop(0.27, L.top);
+  g.addColorStop(0.53, mix(L.top, L.belly, 0.58));
+  g.addColorStop(0.78, L.belly);
+  g.addColorStop(1, mix(L.belly, '#244452', 0.45));
   ctx.fillStyle = g;
   ctx.fill(body);
   ctx.save();
   ctx.clip(body);
-  surfaceDetail(ctx, L, pts, len, ph);
+  surfaceDetail(ctx, L, pts, len);
+  const sheen = ctx.createLinearGradient(0, -height * .65, 0, height * .2);
+  sheen.addColorStop(0, 'rgba(225,255,247,0)');
+  sheen.addColorStop(.47, 'rgba(232,254,248,.44)');
+  sheen.addColorStop(1, 'rgba(225,255,247,0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(-len, -height*.65, len, height*.85);
   // Top highlight and belly shade give the body volume.
   const hg = ctx.createLinearGradient(0, -len * 0.3, 0, len * 0.3);
   hg.addColorStop(0, 'rgba(255,255,255,0.28)');
@@ -92,12 +107,29 @@ export function drawFish(ctx, sp, pose) {
   }
   ctx.restore();
   ctx.lineWidth = Math.max(1, len * 0.008);
-  ctx.strokeStyle = L.legend ? 'rgba(255,226,140,0.8)' : 'rgba(10,25,40,0.45)';
+  ctx.strokeStyle = 'rgba(10,25,40,0.45)';
   ctx.stroke(body);
 
   head(ctx, L, pts, len, pose);
   fins(ctx, L, pts, len, ph, pose, false);
   ctx.restore();
+}
+
+function smoothEdge(path, edge) {
+  path.lineTo(edge[0].x, edge[0].y);
+  for (let i = 0; i < edge.length - 1; i++) {
+    const a = edge[i], b = edge[i + 1];
+    path.quadraticCurveTo(a.x, a.y, (a.x + b.x) / 2, (a.y + b.y) / 2);
+  }
+  path.lineTo(edge.at(-1).x, edge.at(-1).y);
+}
+
+export function hookPoint(sp, pose) {
+  const lip = LOOK[sp.id].jaw ? pose.len * .03 : 0;
+  return {
+    x: pose.x + Math.cos(pose.pitch) * pose.face * lip,
+    y: pose.y + Math.sin(pose.pitch) * pose.face * lip,
+  };
 }
 
 function mix(a, b, k) {
@@ -128,14 +160,6 @@ function tail(ctx, body, L, pts, len, ph, pose, up, lo) {
   } else if (L.tail === 'whip') {
     body.quadraticCurveTo(x0 - tl * 0.5, y0 + sw * 0.6, x0 - tl, y0 + sw * 2);
     body.quadraticCurveTo(x0 - tl * 0.5, y0 + sw * 0.6 + 2, x0, y0 + 2);
-  } else if (L.tail === 'crown') {
-    // Broad fan of rays: the legend's tail splits into five articulated lobes.
-    for (let k = 0; k < 5; k++) {
-      const a = (k - 2) * 0.34 + sw * 0.01;
-      const lx = x0 - tl * (0.95 - Math.abs(k - 2) * 0.12);
-      body.lineTo(lx, y0 + sw * 1.3 + Math.sin(a) * tl * 1.2);
-      body.lineTo(x0 - tl * 0.55, y0 + sw + Math.sin(a + 0.17) * tl * 0.5);
-    }
   }
 }
 
@@ -169,7 +193,6 @@ function fins(ctx, L, pts, len, ph, pose, behind) {
         ctx.fill();
       }
     }
-    if (L.armor) crown(ctx, L, pts, len, ph);
     if (L.wing) return;
     // Pelvic/anal fin below the belly.
     const p = pts[Math.round(0.55 * N)];
@@ -190,13 +213,13 @@ function fins(ctx, L, pts, len, ph, pose, behind) {
       return;
     }
     ctx.rotate(0.9 + flap);
-    const fl = len * (L.legend ? 0.34 : 0.14);
+    const fl = len * 0.14;
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.quadraticCurveTo(-fl * 0.5, -fl * 0.15, -fl, fl * 0.2);
     ctx.quadraticCurveTo(-fl * 0.5, fl * 0.55, 0, fl * 0.12);
     ctx.fillStyle = L.fin;
-    ctx.globalAlpha = L.legend ? 0.95 : 0.85;
+    ctx.globalAlpha = 0.85;
     ctx.fill();
     ctx.globalAlpha = 1;
     ctx.stroke();
@@ -225,39 +248,6 @@ function rays(ctx, x0, y0, x1, y1, cx, cy, n) {
 }
 
 // The Seriph's asymmetric crown: long curved dorsal rays, tallest and swept hard toward one side of the skull.
-function crown(ctx, L, pts, len, ph) {
-  const rays = [0.02, 0.06, 0.1, 0.15, 0.2, 0.26, 0.33, 0.4, 0.5];
-  rays.forEach((t, k) => {
-    const p = pts[Math.round(t * N)];
-    const hh = len * (0.36 - k * 0.032 + (k === 2 ? 0.07 : 0)); // the third ray is the tallest: asymmetry
-    const sway = Math.sin(ph * 0.8 + k * 0.7) * len * 0.012;
-    const sweep = len * (0.1 + k * 0.012);
-    const gr = ctx.createLinearGradient(p.x, p.y - p.h, p.x, p.y - p.h - hh);
-    gr.addColorStop(0, '#c88a22');
-    gr.addColorStop(0.7, '#ffe08a');
-    gr.addColorStop(1, 'rgba(255,240,190,0.9)');
-    ctx.strokeStyle = gr;
-    ctx.lineWidth = len * 0.012 * (1 - k * 0.06);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(p.x, p.y - p.h * 0.9);
-    ctx.quadraticCurveTo(p.x + sweep * 0.2 + sway, p.y - p.h - hh * 0.6, p.x + sweep + sway * 2, p.y - p.h - hh);
-    ctx.stroke();
-    // Membrane web between rays.
-    ctx.fillStyle = 'rgba(244,196,92,0.2)';
-    if (k > 0) {
-      const q = pts[Math.round(rays[k - 1] * N)];
-      const qh = len * (0.36 - (k - 1) * 0.032 + (k - 1 === 2 ? 0.07 : 0));
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y - p.h * 0.9);
-      ctx.lineTo(q.x, q.y - q.h * 0.9);
-      ctx.lineTo(q.x + len * (0.1 + (k - 1) * 0.012), q.y - q.h - qh);
-      ctx.lineTo(p.x + sweep, p.y - p.h - hh);
-      ctx.fill();
-    }
-  });
-}
-
 function wings(ctx, L, pts, len, ph) {
   // Fanwing skate: two broad undulating pectoral wings flare out from the disc.
   ctx.fillStyle = L.fin;
@@ -301,7 +291,7 @@ function lantern(ctx, pts, len, ph, pose) {
   ctx.fill();
 }
 
-function surfaceDetail(ctx, L, pts, len, ph) {
+function surfaceDetail(ctx, L, pts, len) {
   const mid = pts[Math.round(0.45 * N)];
   if (L.stripe) {
     ctx.strokeStyle = L.stripe;
@@ -349,49 +339,6 @@ function surfaceDetail(ctx, L, pts, len, ph) {
     }
     ctx.globalAlpha = 1;
   }
-  if (L.armor) {
-    // Interlocking gold scutes with a bright rim along the dorsal ridge.
-    for (let i = 1; i < N - 2; i++) {
-      const p = pts[i], q = pts[i + 1];
-      for (let r = 0; r < 4; r++) {
-        const yy = p.y - p.h * 0.75 + r * p.h * 0.5;
-        ctx.fillStyle = r % 2 ? 'rgba(255,214,110,0.22)' : 'rgba(120,70,10,0.28)';
-        ctx.beginPath();
-        ctx.moveTo(p.x, yy);
-        ctx.lineTo((p.x + q.x) / 2 - 3, yy - p.h * 0.28);
-        ctx.lineTo(q.x, yy);
-        ctx.lineTo((p.x + q.x) / 2 - 3, yy + p.h * 0.28);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255,230,150,0.35)';
-        ctx.stroke();
-      }
-    }
-    ctx.strokeStyle = 'rgba(255,244,190,0.75)';
-    ctx.lineWidth = len * 0.01;
-    ctx.beginPath();
-    for (let i = 1; i < N - 1; i++) ctx.lineTo(pts[i].x, pts[i].y - pts[i].h * 0.93);
-    ctx.stroke();
-  }
-  if (L.chevrons) {
-    // Luminous ventral chevrons, pulsing slowly.
-    const pulse = 0.65 + 0.35 * Math.sin(ph * 0.6);
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = `rgba(120,255,235,${pulse})`;
-    ctx.lineWidth = len * 0.012;
-    ctx.lineCap = 'round';
-    for (let i = 2; i < 11; i++) {
-      const p = pts[i];
-      const y = p.y + p.h * 0.55;
-      ctx.beginPath();
-      ctx.moveTo(p.x + len * 0.02, y - len * 0.02);
-      ctx.lineTo(p.x - len * 0.012, y + len * 0.004);
-      ctx.lineTo(p.x + len * 0.02, y + len * 0.026);
-      ctx.stroke();
-    }
-    ctx.globalCompositeOperation = 'source-over';
-  }
-  void mid;
 }
 
 function head(ctx, L, pts, len, pose) {
@@ -407,8 +354,8 @@ function head(ctx, L, pts, len, pose) {
   ctx.strokeStyle = 'rgba(20,10,10,0.7)';
   ctx.lineWidth = Math.max(1, len * 0.01);
   ctx.beginPath();
-  const my = h0.y + h1.h * (L.bigMouth ? 0.35 : 0.2);
-  ctx.moveTo(h0.x, my);
+  const my = h0.y;
+  ctx.moveTo(h0.x + (L.jaw ? len * .03 : 0), my);
   ctx.lineTo(h1.x - len * (L.bigMouth ? 0.08 : 0.04), my + open * len * 0.02 + len * 0.01);
   ctx.stroke();
   if (L.jaw) {
@@ -425,11 +372,11 @@ function head(ctx, L, pts, len, pose) {
   }
   // Eye with a bright catchlight.
   const er = Math.max(2, len * L.eye);
-  ctx.fillStyle = L.legend ? '#d9fff6' : '#f6efe0';
+  ctx.fillStyle = '#f6efe0';
   ctx.beginPath();
   ctx.arc(h1.x + len * 0.01, h1.y - h1.h * 0.25, er * 1.25, 0, 6.28);
   ctx.fill();
-  ctx.fillStyle = L.legend ? '#0e6e66' : '#10151c';
+  ctx.fillStyle = '#10151c';
   ctx.beginPath();
   ctx.arc(h1.x + len * 0.014, h1.y - h1.h * 0.25, er * 0.78, 0, 6.28);
   ctx.fill();

@@ -6,6 +6,8 @@
 
 A side-cutaway fishing game: read the living reef, pick bait, cast, hook the bite, and fight each species its own way. Two regions (Sunlit Shoals, Stormgate Drop), eight species, and one two-phase legendary, the gold-armoured Seriph Leviathan.
 
+V2 redraws Seriph around overlapping scutes, a translucent sail and a flexible fluke. Fish animation follows live velocity, the hooked line meets the drawn mouth, and the cast guide shares the live lure's flight step.
+
 ## Play
 
 Plain static files, offline, no build: `node serve.ts` then open http://localhost:8080.

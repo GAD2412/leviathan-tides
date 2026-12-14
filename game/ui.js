@@ -7,7 +7,7 @@ import { drawFish, fishLen } from './render/fish.js';
 const $ = (id) => document.getElementById(id);
 const el = {
   app: $('app'), region: $('region-name'), tide: $('tide-text'), day: $('day-num'), count: $('catch-count'), value: $('day-value'),
-  ribbon: $('ribbon'), result: $('result'), rr: $('result-rarity'), rn: $('result-name'), rw: $('result-weight'), rt: $('result-tally'), rnote: $('result-note'),
+  ribbon: $('ribbon'), result: $('result'), rr: $('result-rarity'), rn: $('result-name'), rw: $('result-weight'), resultFish: $('result-fish'), rt: $('result-tally'), rnote: $('result-note'),
   log: $('log-panel'), openLog: $('open-log'), logList: $('log-list'), logValue: $('log-value'), logPurse: $('log-purse'), logDay: $('log-day-num'),
   cat: $('catalogue'), catCount: $('cat-count'), up: $('upgrades'), waters: $('waters'), baits: [...document.querySelectorAll('#baits button')],
 };
@@ -127,6 +127,7 @@ export function syncUi(g) {
     else {
       el.result.hidden = false;
       el.result.className = r.kind === 'lost' ? 'lost' : r.entry.rarity === 'Legendary' ? 'legend' : '';
+      el.resultFish.hidden = r.kind === 'lost';
       if (r.kind === 'lost') {
         const sp = SPECIES.find((s) => s.id === r.species);
         el.rr.textContent = r.reason === 'break' ? 'Line snapped' : r.reason === 'slack' ? 'Hook spat' : 'Line spooled';
@@ -136,6 +137,15 @@ export function syncUi(g) {
         el.rnote.textContent = '';
       } else {
         const e = r.entry;
+        const species = SPECIES.find(sp => sp.id === e.id);
+        const art = el.resultFish.getContext('2d');
+        art.clearRect(0, 0, el.resultFish.width, el.resultFish.height);
+        const halo = art.createRadialGradient(220, 53, 8, 220, 53, 170);
+        halo.addColorStop(0, e.rarity === 'Legendary' ? '#d2a86e61' : '#68baba50');
+        halo.addColorStop(1, '#254b5400');
+        art.fillStyle = halo;
+        art.fillRect(0, 0, 440, 108);
+        drawFish(art, species, { x: 305, y: species.legend ? 68 : 53, face: 1, len: species.legend ? 146 : 122, pitch: -.06, amp: .4, ph: .4, bend: 0, mouth: 0 });
         el.rr.textContent = e.rarity;
         el.rn.textContent = e.name;
         el.rw.textContent = `${e.kg.toFixed(1)} kg  ·  +${e.value}`;

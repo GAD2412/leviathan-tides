@@ -5,13 +5,13 @@ import { floorAt } from '../sim/data.js';
 
 const PAL = {
   shoals: {
-    skyTop: '#4fa3d8', skyMid: '#a7dcea', skyLow: '#ffe9bd', sea: '#2bb3c4', seaFar: '#1d7f99',
-    water: ['#34c6c8', '#1c9fb5', '#127493', '#0b4a6e', '#082f52'], sand: ['#f3d9a0', '#d8b274', '#8a7a5c'],
-    ray: 'rgba(255,230,160,', rayAmt: 0.3, coral: ['#ff7a59', '#ff9ec2', '#ffc94a', '#b86bd6', '#fb5a7a'], kelp: ['#3f9a4d', '#6bbf55', '#2c7a47'], wave: 3,
+    skyTop: '#294b74', skyMid: '#93b5bd', skyLow: '#ffd39f', sea: '#39babb', seaFar: '#397f8e',
+    water: ['#51cfb8', '#239ca1', '#16677f', '#184761', '#1b3451'], sand: ['#f3d9a0', '#d8b274', '#8a7a5c'],
+    ray: 'rgba(255,230,160,', rayAmt: 0.19, coral: ['#ff7a59', '#ff9ec2', '#ffc94a', '#b86bd6', '#fb5a7a'], kelp: ['#3f9a4d', '#6bbf55', '#2c7a47'], wave: 3,
   },
   drop: {
-    skyTop: '#1d2b3d', skyMid: '#3c5568', skyLow: '#8aa0a0', sea: '#2c4c5a', seaFar: '#1a3340',
-    water: ['#1f6d7a', '#124e66', '#0a3250', '#061f38', '#030f20'], sand: ['#70808a', '#46545f', '#222d3a'],
+    skyTop: '#181f37', skyMid: '#44546b', skyLow: '#94878f', sea: '#3d6170', seaFar: '#334558',
+    water: ['#457982', '#265e6f', '#193e59', '#172d48', '#191c36'], sand: ['#70808a', '#46545f', '#222d3a'],
     ray: 'rgba(170,230,230,', rayAmt: 0.1, coral: ['#31e6c7', '#6a8cff', '#b86bd6', '#ffd36a', '#31e6c7'], kelp: ['#1f6e5d', '#2b8c70', '#164e4a'], wave: 6,
   },
 };
@@ -152,9 +152,18 @@ function paintSky(c, region, P) {
   c.fillStyle = g;
   c.fillRect(0, 0, W, WATER_Y + 4);
   const storm = region.id === 'drop';
+  // Long strokes break up banding and catch the light along the edge of the weather bank.
+  for (let i = 0; i < 380; i++) {
+    const x=hash(90+i*2.37)*W, y=28+hash(170+i*3.17)*239;
+    const wash=storm ? '197,192,221' : '255,227,197';
+    c.fillStyle=`rgba(${wash},${.016 + hash(i*3.8)*.034})`;
+    c.beginPath();
+    c.ellipse(x,y,18+hash(i*5.3)*100,.6+hash(i*7.1)*8,-.08,0,Math.PI*2);
+    c.fill();
+  }
   if (!storm) {
     // Sun with a bright bloom, low over the right of the horizon.
-    const sx = 980, sy = 126;
+    const sx = 980, sy = 150;
     const bloom = c.createRadialGradient(sx, sy, 0, sx, sy, 300);
     bloom.addColorStop(0, 'rgba(255,248,214,1)');
     bloom.addColorStop(0.08, 'rgba(255,240,190,0.95)');
@@ -162,6 +171,10 @@ function paintSky(c, region, P) {
     bloom.addColorStop(1, 'rgba(255,224,160,0)');
     c.fillStyle = bloom;
     c.fillRect(sx - 300, sy - 300, 600, 600);
+    c.fillStyle = '#ffeac1';
+    c.beginPath();
+    c.arc(sx, sy, 29, 0, Math.PI * 2);
+    c.fill();
     // Faint warm shafts fanning from the sun through the haze, and a golden horizon wash.
     c.save();
     c.globalCompositeOperation = 'lighter';
@@ -646,6 +659,19 @@ export function drawSurface(ctx, region, t, lureShade) {
       ctx.ellipse(x, y - 1, 9, 2, 0, 0, 6.28);
       ctx.fill();
     }
+  }
+  // Wind breaks the reflected sun into individual facets instead of evenly spaced bands.
+  for (let i=0; i<56; i++) {
+    const k=hash(i*4.17), d=hash(i*7.57);
+    const x=(region.id==='drop'?830:977)+(k-.5)*(54+d*196);
+    const y=WATER_Y-16+d*46+Math.sin(t*.93+i*1.59)*2.3;
+    const shimmer=.07+.24*Math.max(0,Math.sin(t*(.65+k)+i*6.1));
+    ctx.strokeStyle=`rgba(${region.id==='drop'?'193,208,229':'255,228,178'},${shimmer*(1-d*.48)})`;
+    ctx.lineWidth=.8+d*1.2;
+    ctx.beginPath();
+    ctx.moveTo(x-6*d,y);
+    ctx.quadraticCurveTo(x+9,y-1.1,x+8+d*22,y);
+    ctx.stroke();
   }
   void lureShade;
   ctx.restore();
