@@ -4,9 +4,11 @@
 [![rank](https://make.fun/badge/best-fishing-game-20261213-1200/GAD2412/leviathan-tides/rank.svg)](https://make.fun/c/best-fishing-game-20261213-1200)
 [![reward](https://make.fun/badge/best-fishing-game-20261213-1200/GAD2412/leviathan-tides/reward.svg)](https://make.fun/c/best-fishing-game-20261213-1200)
 
-A side-cutaway fishing game: read the living reef, pick bait, cast, hook the bite, and fight each species its own way. Two regions (Sunlit Shoals, Stormgate Drop), eight species, and one two-phase legendary, the gold-armoured Seriph Leviathan.
+A side-cutaway fishing game: read the living reef, pick bait, cast, hook the bite, and fight each species its own way. Three waters, sixteen fish species, and two legendary encounters with different counterplay.
 
-V2 redraws Seriph around overlapping scutes, a translucent sail and a flexible fluke. Fish animation follows live velocity, the hooked line meets the drawn mouth, and the cast guide shares the live lure's flight step.
+Sail from Sunlit Shoals to Stormgate Drop and, after five discoveries, Abyssal Sanctuary. On the ebb, let a Scent Pearl sink near a mineral vent to approach the Abyssal Monarch. Hold green tension to open its crown seals, then respond to its dives and leaps. Commissions reward distinct discoveries and the Monarch catch. Cushion Drag trades retrieve speed for a softer tension spike. Earlier saves keep catches, gear, and coin balances.
+
+Fish animation follows live velocity, the hooked line meets the drawn mouth, and the cast guide shares the live lure's flight step.
 
 ## Play
 
@@ -24,7 +26,7 @@ Plain static files, offline, no build: `node serve.ts` then open http://localhos
 
 ## Tests
 
-`node tests/policies.test.js` runs seeded fight policies (adaptive, aggressive, conservative, wrong-way) against the deterministic simulation in `game/sim/`. `node tests/balance.js` prints the balance matrix.
+`node tests/policies.test.js` runs seeded fight policies (adaptive, aggressive, conservative, wrong-way) against the deterministic simulation in `game/sim/`. `node tests/balance.js` prints the balance matrix. `node --test tests/sanctuary.test.js` checks the new tide, battle, ledger, rewards and save behavior.
 
 ## Layout
 

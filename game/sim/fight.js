@@ -20,7 +20,7 @@ export function startFight(g, a, quality) {
   alarmNeighbours(g, a);
   const f = {
     fish: a, sp, sizeF, stamina: sp.stamina * sizeF, max: sp.stamina * sizeF, T: 0.3, over: 0, slack: 0,
-    slackLimit: quality === 'deep' ? 1.8 : 0.9, quality, act: null, lean: 0, reeling: false, armor: sp.legend ? 3 : 0,
+    slackLimit: quality === 'deep' ? 1.8 : 0.9, quality, act: null, lean: 0, reeling: false, armor: sp.legend ? 3 : 0, sealT: 0,
     phase: 1, seq: [], cqSum: 0, cqT: 0, air: false, airVy: 0, airT: 0, surgeActive: false, lastKind: '', t: 0,
     cause: '', boatCool: 0, leaps: 0,
     // Finite from the first frame: the hook lands before stepFight has run, and the renderer reads these at once.
@@ -76,13 +76,13 @@ function nextAct(g, f) {
 
 function finishAct(g, f) {
   const act = f.act;
-  if (act.kind === 'run' && f.sp.legend && f.armor > 0 && f.cqT > 0 && f.cqSum / f.cqT >= 0.55) {
+  if (act.kind === 'run' && f.sp.legend && !f.sp.pressure && f.armor > 0 && f.cqT > 0 && f.cqSum / f.cqT >= 0.55) {
     f.armor -= 1;
     g.events.push({ type: 'armor', left: f.armor, x: f.fish.x, y: f.fish.y });
   }
   if (f.sp.legend && f.phase === 1 && f.armor === 0 && f.stamina <= f.max * 0.62) {
     f.phase = 2;
-    f.seq = [...SURGE_SEQUENCE];
+    f.seq = [...(f.sp.sequence ?? SURGE_SEQUENCE)];
   }
   if (f.phase === 2 && !f.seq.length && act.kind !== 'surge') {
     f.phase = 3;
@@ -181,6 +181,15 @@ export function stepFight(g, inp, dt) {
   f.T += (target - f.T) * (1 - Math.exp(-dt * 9 * gear.spike));
   const r = f.T / gear.strength;
   f.r = r;
+  if (sp.pressure && f.armor > 0) {
+    if (active && r >= .44 && r <= .78) f.sealT += dt;
+    else f.sealT = Math.max(0, f.sealT - dt * .22);
+    if (f.sealT >= 1.2) {
+      f.sealT = 0;
+      f.armor--;
+      g.events.push({ type: 'armor', x: a.x, y: a.y, left: f.armor });
+    }
+  }
 
   // Reeling pulls the fish toward the rod unless the fish is pulling harder; a screaming drag slips.
   const dist0 = lineDistance(a);

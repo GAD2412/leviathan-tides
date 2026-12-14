@@ -12,6 +12,7 @@ export const AIM_MIN = 0.25;
 export const AIM_MAX = 1.2;
 
 export function createGame({ seed = 1, saved = null, region = 'shoals' } = {}) {
+  if (REGIONS[saved?.region] && regionUnlocked(saved.progress, saved.region)) region = saved.region;
   const g = {
     seed, rng: makeRng(seed), t: 0, tick: 0, phase: 'ready', phaseT: 0, regionId: region, region: REGIONS[region],
     fish: [], lure: null, bite: null, fight: null, landing: null, result: null, events: [], note: '', noteT: 0,
@@ -20,7 +21,6 @@ export function createGame({ seed = 1, saved = null, region = 'shoals' } = {}) {
     log: saved?.log ?? { day: 1, catches: [], value: 0 },
   };
   g.day = g.progress.day;
-  g.legendDone = g.progress.legendDay;
   g.gear = gearFor(g.progress.upgrades);
   populate(g);
   seedFirstShoal(g);
@@ -319,6 +319,10 @@ export function contextHint(g) {
       const a = f.act;
       const tele = a.t < a.tele;
       if (f.r > 0.88) return 'Line near breaking. Release, or lean against the pull.';
+      if (f.sp.pressure && f.phase === 1 && a.kind === 'rest') {
+        return f.r < .44 ? 'Crown seal: hold Space to build green tension.' :
+          f.r > .78 ? 'Ease off. The crown opens at steady green tension.' : 'Hold green tension to open the crown seal.';
+      }
       if (a.kind === 'run') return tele ? `Run to the ${a.side > 0 ? 'right' : 'left'} coming. Lean ${a.side > 0 ? 'LEFT (A)' : 'RIGHT (D)'} and keep reeling.` : `Lean ${a.side > 0 ? 'LEFT (A)' : 'RIGHT (D)'} against the run.`;
       if (a.kind === 'dive') return tele ? 'It is about to dive. Release the reel.' : 'Diving. Release the reel, reel again when it stops.';
       if (a.kind === 'leap') return f.air ? 'In the air. Keep the reel released.' : 'It will leap. Release the reel.';

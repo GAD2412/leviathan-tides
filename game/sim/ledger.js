@@ -27,7 +27,10 @@ export function recordCatch(g, fish) {
   p.discovered[sp.id] = { count: (prev?.count ?? 0) + 1, best: Math.max(prev?.best ?? 0, kg), value: (prev?.value ?? 0) + value };
   p.coins += value;
   p.totalCaught += 1;
-  if (sp.legend) p.legendDay = p.day;
+  if (sp.legend) {
+    (p.legendDays ??= {})[sp.id] = p.day;
+    if (sp.id === 'seriphLeviathan') p.legendDay = p.day;
+  }
   g.log.catches.push({ id: sp.id, kg, value });
   g.log.value += value;
   entry.number = g.log.catches.length;
@@ -57,7 +60,7 @@ export function buyUpgrade(g, id) {
 export const catalogue = (p) => SPECIES.map((sp) => ({ sp, found: p.discovered[sp.id] ?? null }));
 
 export function serialize(g) {
-  return JSON.stringify({ v: 1, progress: g.progress, log: g.log });
+  return JSON.stringify({ v: 1, region: g.regionId, progress: g.progress, log: g.log });
 }
 
 export function restore(text) {

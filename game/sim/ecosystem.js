@@ -1,3 +1,4 @@
+import { ventPlume } from './sanctuary.js';
 // Living fish: habitat placement, cruising, schooling, and the approach -> investigate -> bite sequence around a lure.
 import { SPECIES_BY_ID, BAITS, floorAt, tideAt, tideRising } from './data.js';
 import { clamp } from './rng.js';
@@ -55,7 +56,7 @@ export function populate(g) {
   g.fish = [];
   for (const [id, count] of Object.entries(g.region.spawn)) {
     const sp = SPECIES_BY_ID[id];
-    if (sp.legend && g.legendDone === g.day) continue;
+    if (sp.legend && (g.progress.legendDays?.[id] ?? (sp.id === 'seriphLeviathan' ? g.progress.legendDay : 0)) === g.day) continue;
     if (sp.school > 1) {
       const groups = Math.ceil(count / sp.school);
       for (let s = 1; s <= groups; s++) {
@@ -91,8 +92,9 @@ export function interest(a, g) {
   const sp_ = lure.speed;
   if (sp.motion === 'fast') s *= 0.2 + 0.8 * clamp(sp_ / 3.2, 0, 1);
   else if (sp.motion === 'slow') s *= 1 - 0.75 * clamp((sp_ - 1) / 3, 0, 1);
-  if (sp.legend && tideAt(g.region, g.t) < 0.55) s = 0;
+  if (sp.tide === 'ebb' ? tideRising(g.region, g.t) : sp.legend && tideAt(g.region, g.t) < .55) s = 0;
   if (sp.id === 'lanternAngler' && lure.y < 14) s *= 0.4;
+  if (sp.vent) s *= .74 + .26 * ventPlume(lure.x,lure.y);
   return s;
 }
 

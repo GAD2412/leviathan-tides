@@ -25,13 +25,14 @@
     <button id="bait-krill" data-bait="krill" type="button"><i>1</i> Reef Krill</button>
     <button id="bait-spoon" data-bait="spoon" type="button"><i>2</i> Flash Spoon</button>
     <button id="bait-jig" data-bait="jig" type="button"><i>3</i> Glow Jig</button>
+    <button id="bait-pearl" data-bait="pearl" type="button"><i>4</i> Scent Pearl</button>
   </nav>
   <div id="tension" role="meter" aria-label="Line tension" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="No fish on the line" hidden></div>
   <div id="stamina" role="meter" aria-label="Fish stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></div>
   <p id="phase-note" class="sr" role="status" aria-live="polite"></p>
   <button id="pause-note" type="button" hidden>Paused. Press P or click to resume</button>
   <p id="ribbon" role="status" aria-live="polite"></p>
-  <div id="keys" aria-label="Controls"><span><kbd>Mouse</kbd> aim</span><span><kbd>Space</kbd> hold to cast and reel</span><span><kbd>A</kbd><kbd>D</kbd> lean against runs</span><span><kbd>R</kbd> recall lure</span><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> bait</span><span><kbd>P</kbd> pause</span></div>
+  <div id="keys" aria-label="Controls"><span><kbd>Mouse</kbd> aim</span><span><kbd>Space</kbd> hold to cast and reel</span><span><kbd>A</kbd><kbd>D</kbd> lean against runs</span><span><kbd>R</kbd> recall lure</span><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> bait</span><span><kbd>P</kbd> pause</span></div>
   <button id="open-log" type="button" aria-controls="log-panel" aria-expanded="false">Fishing log <kbd>L</kbd></button>
 
   <section id="result" aria-live="assertive" hidden>
@@ -53,6 +54,8 @@
         <h3>Day <span id="log-day-num">1</span> catches</h3>
         <ol id="log-list"></ol>
         <p class="sum">Day's value <b id="log-value">0</b> &middot; Purse <b id="log-purse">0</b></p>
+        <h3>Expedition commissions</h3>
+        <div id="commissions"></div>
         <div class="row">
           <button id="end-day" type="button">End day</button>
           <button id="new-game" type="button" class="quiet">New game</button>

@@ -46,10 +46,18 @@ export function rodState(g, view) {
   return { hx, hy, ang, tip, tip0, lean, bend, deck, bob };
 }
 
-export function drawBoat(ctx, view, rs) {
+export function drawBoat(ctx, view, rs, region) {
   const bob = rs.bob, wl = WATER_Y;
   ctx.save();
   ctx.translate(0, bob * 0.5);
+  if (region === 'abyss') {
+    const lantern=ctx.createRadialGradient(217,wl-43,1,217,wl-43,75);
+    lantern.addColorStop(0,'#ffc99175');
+    lantern.addColorStop(.35,'#ffc48b36');
+    lantern.addColorStop(1,'#ffc48b00');
+    ctx.fillStyle=lantern;
+    ctx.fillRect(142,wl-118,150,150);
+  }
   // Hull shadow in the water, then planks with rim light.
   ctx.fillStyle = 'rgba(0,25,50,0.28)';
   ctx.beginPath();
@@ -386,6 +394,16 @@ export function drawLure(ctx, view, g) {
       ctx.beginPath();
       ctx.arc(-2, -1.5, 3.2, 0, 6.28);
       ctx.fill();
+    }
+  } else if (l.bait === 'pearl') {
+    const bloom = ctx.createRadialGradient(0,0,2,0,0,22);
+    bloom.addColorStop(0,'#ffd5acd9'); bloom.addColorStop(1,'#f7aa5600');
+    ctx.fillStyle=bloom;ctx.fillRect(-22,-22,44,44);
+    ctx.fillStyle='#ffe5bc';
+    ctx.beginPath();ctx.ellipse(0,0,5,6,spin*.4,0,Math.PI*2);ctx.fill();
+    for(let n=0;n<3;n++){
+      ctx.strokeStyle=`rgba(255,204,158,${.34-n*.10})`;
+      ctx.beginPath();ctx.arc(-3-n*3,1+n*2,7+n*5,1.1,4.1);ctx.stroke();
     }
   } else {
     const gl = ctx.createRadialGradient(0, 0, 0, 0, 0, 20);

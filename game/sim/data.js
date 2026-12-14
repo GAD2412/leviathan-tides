@@ -1,5 +1,6 @@
 // Tuned data tables: regions, baits, gear upgrades and the eight species. The simulation reads these; nothing here draws.
 import { lerp } from './rng.js';
+import { SANCTUARY, SANCTUARY_SPECIES } from './sanctuary.js';
 
 export const TIP_HEIGHT = 3.2; // rod tip height above the water, metres
 export const MAX_LINE = 62; // metres of line on the reel
@@ -48,6 +49,7 @@ export const REGIONS = {
     weather: 'storm',
     spawn: { needleBarracuda: 3, skipjack: 4, lanternAngler: 3, kelpGrouper: 1, seriphLeviathan: 1 },
   },
+  abyss: SANCTUARY,
 };
 
 export const tideAt = (region, t) => 0.5 + 0.5 * Math.sin((2 * Math.PI * t) / region.tidePeriod + region.tidePhase);
@@ -58,18 +60,20 @@ export const BAITS = {
   krill: { id: 'krill', name: 'Reef Krill', sink: 1.15, retrieve: 3.2, flash: 0.1, glow: 0, unlockAt: 0, tip: 'Drifts down slowly. Shoal and reef fish.' },
   spoon: { id: 'spoon', name: 'Flash Spoon', sink: 0.8, retrieve: 5.2, flash: 1, glow: 0, unlockAt: 1, tip: 'Flashes when reeled fast. Predators.' },
   jig: { id: 'jig', name: 'Glow Jig', sink: 3.6, retrieve: 3.4, flash: 0.15, glow: 1, unlockAt: 4, tip: 'Sinks fast and glows. Deep dwellers.' },
+  pearl: { id: 'pearl', name: 'Scent Pearl', sink: 2.2, retrieve: 3.15, flash: 0, glow: .18, unlockAt: 5, tip: 'Slow-sinking scent for the Sanctuary; keep it still on the ebb.' },
 };
 
 export const UPGRADES = {
   braid: { id: 'braid', name: 'Braided Line', cost: 90, tip: 'Breaks at 30% more load, but spikes harder.' },
   gears: { id: 'gears', name: 'Geared Reel', cost: 140, tip: 'Casts 25% farther and retrieves 30% faster, but tension builds faster.' },
+  drag: { id: 'drag', name: 'Cushion Drag', cost: 220, tip: 'Softens tension spikes at the cost of retrieval speed. Fits any reel.' },
 };
 
 export function gearFor(upgrades = {}) {
   return {
     strength: upgrades.braid ? 1.3 : 1,
-    spike: upgrades.braid ? 1.15 : 1,
-    reel: upgrades.gears ? 1.3 : 1,
+    spike: (upgrades.braid ? 1.15 : 1) * (upgrades.drag ? .8 : 1),
+    reel: (upgrades.gears ? 1.3 : 1) * (upgrades.drag ? .92 : 1),
     reelLoad: upgrades.gears ? 0.46 : 0.36,
     castPower: upgrades.gears ? 1.12 : 1, // launch speed multiplier: range grows with its square (+25%)
   };
@@ -136,5 +140,7 @@ export const SPECIES = [
     hint: 'Wakes only on the high tide, drawn by the glow jig. Armoured: break the plates, then survive the surge.',
   },
 ];
+
+SPECIES.push(...SANCTUARY_SPECIES);
 
 export const SPECIES_BY_ID = Object.fromEntries(SPECIES.map((s) => [s.id, s]));

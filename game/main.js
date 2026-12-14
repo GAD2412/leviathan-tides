@@ -1,3 +1,4 @@
+import { claimCommission } from './sim/contracts.js';
 // Entry point: real keyboard/mouse input -> fixed-step simulation -> canvas + DOM. Saves progress locally.
 import { createGame, step, STEP, selectBait, travel, endDay, purchase, recall } from './sim/game.js';
 import { SAVE_KEY, freshProgress } from './sim/ledger.js';
@@ -42,6 +43,7 @@ const actions = {
     setLog(g, false);
   },
   buy: (id) => { if (purchase(g, id)) { save(g); refreshLog(g); } },
+  claim: (id) => { if (claimCommission(g.progress, id)) { save(g); refreshLog(g); } },
   travel: (id) => { if (travel(g, id)) { save(g); setLog(g, false); } },
 };
 bindUi(actions);
@@ -80,7 +82,7 @@ addEventListener('keydown', (e) => {
   if (k === 'p') { setPaused(!paused); return; }
   if (paused) return;
   if (k === 'r') { recall(g); return; }
-  if (k === '1' || k === '2' || k === '3') { selectBait(g, ['krill', 'spoon', 'jig'][+k - 1]); return; }
+  if (['1', '2', '3', '4'].includes(k)) { selectBait(g, ['krill', 'spoon', 'jig', 'pearl'][+k - 1]); return; }
   if (k === ' ' || k === 'a' || k === 'd' || k === 'w' || k === 's' || k.startsWith('arrow')) e.preventDefault();
   if (!e.repeat && k === ' ' && (g.phase === 'bite' || g.phase === 'fishing')) strikeQueued = true;
   keys.add(k);

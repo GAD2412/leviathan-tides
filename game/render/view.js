@@ -327,7 +327,7 @@ export function render(ctx, g, view, fx) {
   const rs = rodState(g, view);
   drawSurface(ctx, region, view.t);
   drawWeather(ctx, region, view.t);
-  drawBoat(ctx, view, rs);
+  drawBoat(ctx, view, rs, region.id);
   drawLine(ctx, view, rs, g);
   drawLure(ctx, view, g);
   drawFisher(ctx, view, rs, g);

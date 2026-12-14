@@ -1,6 +1,7 @@
 // Backdrop painter: sky, far sea, painterly underwater terraces, coral, ruins. Static layers are painted once per region
 // and cached; the per-frame pass adds waves, god-rays, caustics, kelp and surface refraction on top.
 import { W, H, WATER_Y, BOAT_X, PX_PER_M_X, hash, makeLayer } from './space.js';
+import { paintSanctuarySky, paintVentCity, drawVentLight } from './sanctuary.js';
 import { floorAt } from '../sim/data.js';
 
 const PAL = {
@@ -13,6 +14,13 @@ const PAL = {
     skyTop: '#181f37', skyMid: '#44546b', skyLow: '#94878f', sea: '#3d6170', seaFar: '#334558',
     water: ['#457982', '#265e6f', '#193e59', '#172d48', '#191c36'], sand: ['#70808a', '#46545f', '#222d3a'],
     ray: 'rgba(170,230,230,', rayAmt: 0.1, coral: ['#31e6c7', '#6a8cff', '#b86bd6', '#ffd36a', '#31e6c7'], kelp: ['#1f6e5d', '#2b8c70', '#164e4a'], wave: 6,
+  },
+  abyss: {
+    skyTop:'#2b244a', skyMid:'#78547c', skyLow:'#f8a57e', sea:'#516c82', seaFar:'#997684',
+    water:['#539d9e','#367886','#315971','#2b405e','#27263e'],
+    sand:['#9d7781','#755970','#6e516a'], ray:'rgba(232,166,183,', rayAmt:.12,
+    coral:['#f0a7a5','#81ead2','#c49bea','#f5bb71','#8d9bd7'],
+    kelp:['#4c9994','#76bdb2','#386e7a'],wave:4,
   },
 };
 
@@ -151,6 +159,7 @@ function paintSky(c, region, P) {
   g.addColorStop(1, P.skyLow);
   c.fillStyle = g;
   c.fillRect(0, 0, W, WATER_Y + 4);
+  if (region.id === 'abyss') { paintSanctuarySky(c); return; }
   const storm = region.id === 'drop';
   // Long strokes break up banding and catch the light along the edge of the weather bank.
   for (let i = 0; i < 380; i++) {
@@ -266,6 +275,7 @@ function paintSea(c, region, P) {
     c.fill();
   }
   if (storm) ruins(c, region, true);
+  if (region.id === 'abyss') paintVentCity(c);
   // Painterly brush flecks over the whole water body.
   for (let i = 0; i < 700; i++) {
     const x = hash(i) * W, y = WATER_Y + hash(i * 1.7) * (H - WATER_Y);
@@ -518,6 +528,7 @@ export function drawWaterLayers(ctx, region, t, calm) {
   ctx.fillRect(0, WATER_Y, W, H - WATER_Y);
   ctx.restore();
   drawCaustics(ctx, region, B, t);
+  if (region.id === 'abyss') drawVentLight(ctx, t);
   void calm;
 }
 

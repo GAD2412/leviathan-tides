@@ -1,5 +1,6 @@
 // Procedural, articulated fish: a spine of linked segments carries the body outline, wagging tail, ray fins and species details.
 // drawFish consumes only a pose; the simulation never reads anything drawn here.
+import { drawMonarch } from './sanctuary.js';
 import { drawSeriph } from './seriph.js';
 import { clamp } from '../sim/rng.js';
 
@@ -14,6 +15,14 @@ const LOOK = {
   needleBarracuda: { len: 162, prof: [[0, 0.01], [0.06, 0.04], [0.3, 0.07], [0.7, 0.06], [1, 0.025]], top: '#5f7f8c', belly: '#e4eef0', fin: '#8fa9b3', tail: 'fork', tailLen: 0.14, dorsal: [0.62, 0.2, 0.09], eye: 0.016, jaw: true, stripe: '#31454e' },
   skipjack: { len: 138, prof: [[0, 0.02], [0.14, 0.12], [0.4, 0.18], [0.78, 0.09], [1, 0.03]], top: '#1d3f66', belly: '#d9e6ec', fin: '#27537f', tail: 'lunate', tailLen: 0.2, dorsal: [0.34, 0.2, 0.1], eye: 0.025, bands: '#0e2a46', finlets: true },
   lanternAngler: { len: 112, prof: [[0, 0.05], [0.12, 0.3], [0.38, 0.38], [0.7, 0.22], [1, 0.05]], top: '#3a2f55', belly: '#7a6aa6', fin: '#53437d', tail: 'round', tailLen: 0.2, dorsal: [0.4, 0.4, 0.2], eye: 0.04, lantern: true, bigMouth: true },
+  glassMinnow: { len:54, prof:[[0,.028],[.14,.18],[.4,.20],[.73,.07],[1,.026]], top:'#50ab9d', belly:'#e0fbf2', fin:'#a9eed7b0', tail:'fork', tailLen:.28, dorsal:[.47,.18,.14], eye:.041, stripe:'#5463a1' },
+  ribbonEel: { len:181, prof:[[0,.055],[.1,.068],[.44,.045],[.82,.027],[1,.003]], top:'#6556a9', belly:'#e9b1d1', fin:'#d68cbc', tail:'whip', tailLen:.21, dorsal:[.18,.15,.75], eye:.024, stripe:'#d3aff0', ribbon:true },
+  roseBatfish: { len:104, prof:[[0,.025],[.12,.26],[.4,.42],[.67,.23],[1,.055]], top:'#a6436d', belly:'#ffd09b', fin:'#dd7e69', tail:'round', tailLen:.18, dorsal:[.24,.42,.21], eye:.045, scale:'#ffd191' },
+  ventSturgeon: { len:169, prof:[[0,.017],[.21,.1],[.42,.16],[.72,.115],[1,.039]], top:'#47738a', belly:'#c7d9c4', fin:'#426b79', tail:'lunate', tailLen:.22, dorsal:[.62,.26,.14], eye:.023, mottle:'#8cd0bc', finlets:true },
+  dawnMackerel: { len:82, prof:[[0,.024],[.14,.098],[.48,.145],[.83,.063],[1,.028]], top:'#317aab', belly:'#f7e5b5', fin:'#9cd5ba', tail:'lunate', tailLen:.3, dorsal:[.2,.23,.20], eye:.034, bands:'#285b72', finlets:true },
+  pagodaLionfish: { len:91, prof:[[0,.041],[.18,.25],[.44,.295],[.72,.12],[1,.046]], top:'#cd634e', belly:'#ffe0bf', fin:'#f5ac8f', tail:'round', tailLen:.31, dorsal:[.15,.95,.51], eye:.043, bands:'#7d254d', lion:true },
+  lanternSole: { len:125, prof:[[0,.026],[.18,.23],[.5,.29],[.83,.19],[1,.035]], top:'#883f55', belly:'#f1a689', fin:'#c87079', tail:'whip', tailLen:.21, dorsal:[.04,.17,.77], eye:.024, mottle:'#ffeabb' },
+  abyssalMonarch: { len:385, prof:[[0,.019],[.11,.075],[.32,.113],[.66,.063],[1,.009]], legend:true, monarch:true },
   seriphLeviathan: { len: 462, prof: [[0, 0.034], [0.08, 0.082], [0.28, 0.17], [0.55, 0.134], [0.82, 0.07], [1, 0.022]], top: '#6b4b12', belly: '#f1c65c', fin: '#d9a63c', legend: true },
 };
 export const lookOf = (id) => LOOK[id];
@@ -48,8 +57,9 @@ export function drawFish(ctx, sp, pose) {
   for (let i = 0; i <= N; i++) {
     const t = i / N;
     const w = Math.sin(ph - t * 3.4) * amp * len * 0.092 * (t * t * 1.35);
+    const ribbon = L.ribbon ? Math.sin(ph * .9 - t * 5.8) * len * t * .095 : 0;
     const c = (pose.bend ?? 0) * len * 0.22 * Math.sin(t * Math.PI * 0.9) * t;
-    pts.push({ x: -t * len, y: w + c, h: prof(L, t) * len });
+    pts.push({ x: -t * len, y: w + c + ribbon, h: prof(L, t) * len });
   }
   ctx.save();
   ctx.translate(pose.x, pose.y);
@@ -57,7 +67,8 @@ export function drawFish(ctx, sp, pose) {
   ctx.scale(pose.face, 1);
 
   if (L.legend) {
-    drawSeriph(ctx, pts, pose);
+    if (L.monarch) drawMonarch(ctx, pts, pose);
+    else drawSeriph(ctx, pts, pose);
     ctx.restore();
     return;
   }
@@ -181,6 +192,18 @@ function fins(ctx, L, pts, len, ph, pose, behind) {
       ctx.closePath();
       ctx.fill();
       rays(ctx, a.x, a.y - a.h, b.x, b.y - b.h, (a.x + b.x) / 2 + len * 0.04, Math.min(a.y, b.y) - a.h - len * hh * 0.45, 6);
+    }
+    if (L.lion) {
+      for (let i=0;i<9;i++) {
+        const a=pts[Math.round((.13+i*.066)*N)];
+        const fan=(1-Math.abs(i-3)/9)*len*.33;
+        ctx.strokeStyle=i%2?'#ffe0a9be':'#ff977ba0';
+        ctx.lineWidth=1.45;
+        ctx.beginPath();
+        ctx.moveTo(a.x,a.y-a.h);
+        ctx.quadraticCurveTo(a.x-len*.08,a.y-a.h-fan*.65,a.x-len*.155,a.y-a.h-fan);
+        ctx.stroke();
+      }
     }
     if (L.finlets) {
       ctx.fillStyle = '#e8cf4b';

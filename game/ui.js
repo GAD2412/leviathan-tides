@@ -1,5 +1,6 @@
+import { commissions } from './sim/contracts.js';
 // DOM overlay: reads game state, writes text and button state. It never changes the simulation.
-import { BAITS, REGIONS, SPECIES, UPGRADES, tideAt } from './sim/data.js';
+import { BAITS, REGIONS, SPECIES, UPGRADES, tideAt, tideRising } from './sim/data.js';
 import { baitUnlocked, catalogue, regionUnlocked } from './sim/ledger.js';
 import { contextHint } from './sim/game.js';
 import { drawFish, fishLen } from './render/fish.js';
@@ -58,6 +59,16 @@ function renderLog(g, actions) {
   if (!g.log.catches.length) el.logList.innerHTML = '<li style="list-style:none;opacity:.6">Nothing landed yet.</li>';
   el.logValue.textContent = g.log.value;
   el.logPurse.textContent = p.coins;
+  const board = $('commissions');
+  board.replaceChildren();
+  for (const c of commissions(p)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.claim = c.id;
+    b.disabled = c.paid || c.progress < c.target;
+    b.innerHTML = `<b>${c.name}</b> <strong>${c.paid ? 'Paid' : c.progress === c.target ? 'Claim +' + c.reward : c.progress + '/' + c.target}</strong><small>${c.detail}</small>`;
+    board.appendChild(b);
+  }
   const cat = catalogue(p);
   el.catCount.textContent = `${cat.filter((c) => c.found).length}/${cat.length}`;
   el.cat.innerHTML = '';
@@ -93,6 +104,7 @@ function renderLog(g, actions) {
 }
 
 export function wireLog(actions) {
+  $('commissions').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) actions.claim(b.dataset.claim); });
   el.up.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) actions.buy(b.dataset.upgrade); });
   el.waters.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) actions.travel(b.dataset.region); });
 }
@@ -103,7 +115,8 @@ export function syncUi(g) {
   const p = g.progress;
   el.region.textContent = g.region.name;
   const tide = tideAt(g.region, g.t);
-  el.tide.textContent = `Tide ${tide > 0.66 ? 'high' : tide < 0.34 ? 'low' : 'mid'}`;
+  const tideName = tide > .66 ? 'high' : tide < .34 ? 'low' : 'mid';
+  el.tide.textContent = g.regionId === 'abyss' ? `${tideRising(g.region, g.t) ? 'Flood' : 'Ebb'} · Tide ${tideName}` : `Tide ${tideName}`;
   el.day.textContent = g.day;
   el.count.textContent = g.log.catches.length;
   el.value.textContent = g.log.value;
@@ -114,7 +127,9 @@ export function syncUi(g) {
     b.title = baitUnlocked(p, id) ? BAITS[id].tip : `Discover ${BAITS[id].unlockAt} species to unlock.`;
     b.setAttribute('aria-pressed', String(g.bait === id));
   });
-  const hint = g.noteT > 0 && g.note ? g.note : contextHint(g);
+  const hint = g.noteT > 0 && g.note ? g.note : g.regionId === 'abyss' && g.phase === 'ready'
+    ? 'Ebb brings the Monarch out. Cast Scent Pearl over the vent shelf, then let it sink.'
+    : contextHint(g);
   if (hint !== el.ribbon.textContent) el.ribbon.textContent = hint;
   syncFightReadouts(g);
   el.app.dataset.state = g.phase;

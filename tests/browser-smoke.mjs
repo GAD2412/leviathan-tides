@@ -15,12 +15,17 @@ await p.reload();
 await p.waitForTimeout(500);
 const state = () => p.getAttribute('#app', 'data-state');
 
-// Journal: all 8 catalogue cards, both upgrades, both waters.
+// Journal: all 16 catalogue cards, upgrades, commissions and waters.
 await p.keyboard.press('l');
 await p.waitForSelector('#log-panel:not([hidden])');
-assert.equal(await p.locator('#catalogue > *').count(), 8);
-for (const id of ['buy-braid', 'buy-gears', 'go-shoals', 'go-drop']) assert.equal(await p.locator('#' + id).count(), 1, id);
+assert.equal(await p.locator('#catalogue > *').count(), 16);
+for (const id of ['buy-braid', 'buy-gears', 'buy-drag', 'go-shoals', 'go-drop', 'go-abyss']) assert.equal(await p.locator('#' + id).count(), 1, id);
 await p.keyboard.press('Escape');
+
+await p.locator('#open-log').click();
+assert.equal(await p.locator('#commissions button:disabled').count(),3);
+assert(await p.locator('#go-abyss').isDisabled());
+await p.locator('#close-log').click();
 
 // Cast with real input, then pause: two frames a second apart must be identical.
 await p.mouse.move(700, 250);

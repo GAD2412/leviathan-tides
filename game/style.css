@@ -74,3 +74,11 @@ kbd { font-family: var(--serif); background: rgba(255,255,255,.14); border: 1px 
 #pause-note { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font: 600 22px "Iowan Old Style", Georgia, serif; letter-spacing: .06em; color: #f5eed6; background: rgba(8,16,26,.82); border: 1px solid rgba(216,178,94,.8); border-radius: 12px; padding: 16px 30px; cursor: pointer; }
 #pause-note[hidden] { display: none; }
 #app[data-paused="true"] #stage { filter: saturate(.7) brightness(.8); }
+
+#commissions { display:grid; gap:6px; }
+#commissions button { padding:7px 8px; text-align:left; width:100%; color:#f8e7ce; }
+#commissions strong { float:right; color:#ebbd78; }
+#commissions small { display:block; color:#d4c6bd; margin-top:4px; }
+#log-list { max-height:255px; overflow:auto; padding-right:8px; }
+#app[data-region="abyss"] #place b { color:#f3c2ad; }
+#app[data-region="abyss"] #tide-text { color:#a9e8d7; }
